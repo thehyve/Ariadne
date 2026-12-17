@@ -135,6 +135,7 @@ class HecateConceptSearcher(AbstractConceptSearcher):
         matched_concept_name_column: str = "matched_concept_name",
         match_score_column: str = "match_score",
         match_rank_column: str = "match_rank",
+        raise_on_failure: bool = False,
     ) -> pd.DataFrame:
         """
         Searches the Hecate API for concepts matching terms in a DataFrame column.
@@ -146,6 +147,7 @@ class HecateConceptSearcher(AbstractConceptSearcher):
             matched_concept_name_column: Name of the column to store matched concept names.
             match_score_column: Name of the column to store match scores.
             match_rank_column: Name of the column to store match ranks.
+            raise_on_failure: Raise if any request fails instead of omitting that term.
         Returns:
             A DataFrame containing the same columns as the input dataframe plus the matching concepts for each term. For
             each term in the input dataframe, multiple rows will be returned corresponding to each matching concept.
@@ -159,6 +161,8 @@ class HecateConceptSearcher(AbstractConceptSearcher):
             results = self.search_term(
                 term,
             )
+            if results is None and raise_on_failure:
+                raise RuntimeError(f"Hecate search failed for input row {index!r}.")
             if results is not None:
                 rows = []
                 for rank, (_, concept) in enumerate(results.iterrows(), start=1):

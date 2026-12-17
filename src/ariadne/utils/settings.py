@@ -94,6 +94,7 @@ class ConceptFilterSettings:
     vocabulary_ids: Optional[List[str]] = None
     exclude_concept_class_ids: Optional[List[str]] = None
     exclude_vocabulary_ids: List[str] = field(default_factory=list)
+    exclude_synonym_vocabularies: Optional[List[str]] = None
 
     def __post_init__(self) -> None:
         allowed_values = {"S", "C", "None"}

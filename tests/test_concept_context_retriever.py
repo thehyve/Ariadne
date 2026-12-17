@@ -60,14 +60,32 @@ def test_add_concept_context_adds_clinical_drug_form_child_count(tmp_path, monke
             """
         )
 
-    def fake_get_environment_variable(name):
-        if name == "VOCAB_CONNECTION_STRING":
-            return f"sqlite:///{db_path}"
-        if name == "VOCAB_SCHEMA":
-            return None
-        raise KeyError(name)
+    monkeypatch.setattr(
+        concept_context_retriever,
+        "get_vocab_connection_string",
+        lambda: f"sqlite:///{db_path}",
+    )
+    monkeypatch.setattr(concept_context_retriever, "get_environment_variable", lambda name: None)
 
-    monkeypatch.setattr(concept_context_retriever, "get_environment_variable", fake_get_environment_variable)
+    query = concept_context_retriever._create_query(
+        concept_ids=[1],
+        domain_id_column="domain",
+        concept_class_id_column="class",
+        vocabulary_id_column="vocabulary",
+        add_standard_concept=True,
+        standard_concept_column="standard",
+        add_parents=True,
+        parents_column="parents",
+        add_children=True,
+        children_column="children",
+        add_synonyms=True,
+        synonyms_column="synonyms",
+        add_clinical_drug_form_child_count=False,
+        clinical_drug_form_child_count_column="count",
+        engine=engine,
+    )
+    sql = str(query.compile(compile_kwargs={"literal_binds": True}))
+    assert sql.count(", '')") == 3
 
     concept_table = pd.DataFrame({"matched_concept_id": [1]})
     enriched = concept_context_retriever.add_concept_context(

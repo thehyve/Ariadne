@@ -23,7 +23,7 @@ from ariadne.hierarchy.types import (
 )
 from ariadne.utils.gen_ai_api import get_embedding_vectors
 from ariadne.utils.settings import ConceptFilterSettings, HierarchySettings, PgvectorSearchSettings
-from ariadne.utils.utils import get_environment_variable
+from ariadne.utils.utils import get_environment_variable, get_vocab_connection_string
 from ariadne.vector_search.pgvector_concept_searcher import PgvectorConceptSearcher
 
 logger = logging.getLogger(__name__)
@@ -39,8 +39,7 @@ class AbstractSnomedSearcher:
 
     def __init__(self, hierarchy_settings: HierarchySettings):
         self.hierarchy_settings = hierarchy_settings
-        conn_str = get_environment_variable("VOCAB_CONNECTION_STRING")
-        conn_str = conn_str.replace("+psycopg", "").replace("+psycopg2", "")
+        conn_str = get_vocab_connection_string().replace("+psycopg2", "").replace("+psycopg", "")
         self.connection = psycopg.connect(conn_str, autocommit=True)
         try:
             register_vector(self.connection)
@@ -213,7 +212,7 @@ class SnomedReferenceConceptVectorSearcher(AbstractSnomedSearcher):
                    c2.concept_name,
                    cr.relationship_id
             FROM {schema}.concept_relationship cr
-            INNER JOIN {schema}.concept c2 
+            INNER JOIN {schema}.concept c2
                 ON c2.concept_id = cr.concept_id_2
             WHERE cr.concept_id_1 = ANY(%s)
               AND cr.relationship_id = ANY(%s)

@@ -22,7 +22,7 @@ import psycopg
 from pgvector.psycopg import register_vector
 from dotenv import load_dotenv
 
-from ariadne.utils.utils import get_environment_variable
+from ariadne.utils.utils import get_environment_variable, get_vocab_connection_string
 from ariadne.utils.gen_ai_api import get_embedding_vectors
 from ariadne.utils.settings import PgvectorSearchSettings
 from ariadne.vector_search.abstract_concept_searcher import AbstractConceptSearcher
@@ -46,7 +46,8 @@ class PgvectorConceptSearcher(AbstractConceptSearcher):
         self.include_mapped_terms = settings.include_mapped_terms
         self.cost = 0.0
 
-        connection = psycopg.connect(get_environment_variable("VOCAB_CONNECTION_STRING").replace("+psycopg", ""))
+        conn_str = get_vocab_connection_string().replace("+psycopg2", "").replace("+psycopg", "")
+        connection = psycopg.connect(conn_str)
         register_vector(connection)
         with connection.cursor() as cur:
             cur.execute("SET hnsw.ef_search = 1000")

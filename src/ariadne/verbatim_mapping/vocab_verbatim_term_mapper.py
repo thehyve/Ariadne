@@ -35,8 +35,8 @@ class VocabVerbatimTermMapper:
     2. If not, the index is created by processing all Parquet files in the terms folder specified in the settings.
     """
 
-    def __init__(self, settings: VerbatimMappingSettings):
-        self.term_normalizer = TermNormalizer(settings.substrings_to_remove)
+    def __init__(self, settings: VerbatimMappingSettings, term_normalizer: TermNormalizer | None = None):
+        self.term_normalizer = term_normalizer or TermNormalizer(settings.substrings_to_remove)
         self.preferred_vocabulary_ids = settings.preferred_vocabulary_ids
         self._vocabulary_rank = {
             vocabulary_id: idx for idx, vocabulary_id in enumerate(self.preferred_vocabulary_ids)

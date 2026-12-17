@@ -18,7 +18,7 @@ from sqlalchemy import create_engine
 
 from ariadne.utils.settings import HierarchySettings
 from ariadne.utils.gen_ai_api import get_embedding_vectors
-from ariadne.utils.utils import get_environment_variable
+from ariadne.utils.utils import get_environment_variable, get_vocab_connection_string
 
 logger = logging.getLogger(__name__)
 
@@ -27,8 +27,8 @@ _MAX_INSERT_ATTEMPTS = 3
 
 def _pg_connect() -> psycopg.Connection:
     """Return a psycopg connection with pgvector adapters registered."""
-    conn_str = get_environment_variable("VOCAB_CONNECTION_STRING")
-    conn_str = conn_str.replace("+psycopg", "").replace("+psycopg2", "")
+    conn_str = get_vocab_connection_string()
+    conn_str = conn_str.replace("+psycopg2", "").replace("+psycopg", "")
     conn = psycopg.connect(conn_str)
     register_vector(conn)
     return conn
@@ -99,12 +99,12 @@ def check_populated(conn: psycopg.Connection, table: str) -> bool:
 
 def load_attributes_from_db(snomed_relationships: list[str]) -> pd.DataFrame:
     """Load SNOMED attribute value rows from the OHDSI Vocabularies DB."""
-    engine = create_engine(get_environment_variable("VOCAB_CONNECTION_STRING"))
+    engine = create_engine(get_vocab_connection_string())
     schema = get_environment_variable("VOCAB_SCHEMA")
     rel_list = ", ".join(f"'{r}'" for r in snomed_relationships)
     df = pd.read_sql(f"""
-        SELECT DISTINCT c2.concept_id, 
-            c2.concept_code, 
+        SELECT DISTINCT c2.concept_id,
+            c2.concept_code,
             c2.concept_name,
             relationship_id AS attribute_category
         FROM {schema}.concept c

@@ -7,6 +7,18 @@ import ariadne.hierarchy.attribute_table_builder as builder
 from ariadne.utils.settings import HierarchySettings, IndexBuildConfig
 
 
+@pytest.mark.parametrize("driver", ["psycopg", "psycopg2"])
+def test_pg_connect_uses_shared_connection_string(monkeypatch, driver):
+    connection = object()
+    monkeypatch.setattr(builder, "get_vocab_connection_string", lambda: f"postgresql+{driver}://localhost/vocab")
+    monkeypatch.setattr(builder.psycopg, "connect", lambda url: connection if url == "postgresql://localhost/vocab" else None)
+    registered = []
+    monkeypatch.setattr(builder, "register_vector", registered.append)
+
+    assert builder._pg_connect() is connection
+    assert registered == [connection]
+
+
 def test_prepare_attribute_embedding_batches_creates_files_and_reuses_concept_embeddings(tmp_path, monkeypatch):
     calls = []
 
